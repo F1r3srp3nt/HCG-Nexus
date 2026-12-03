@@ -2,8 +2,13 @@
 #import "HCGTheme.h"
 #import "HCGDeviceStatusMonitor.h"
 #import "HCGActionRunner.h"
+#import "HCGOrchestration.h"
 
 #pragma mark - Views
+
+static BOOL component_has_activity(HCGComponentStatus *component) {
+    return component.lastActivity.length > 0;
+}
 
 // Root view: VoiceOver escape (two-finger Z) leaves Command Mode.
 @interface HCGCommandModeRootView : UIView
@@ -95,6 +100,16 @@
 
 #pragma mark - Controller
 
+// A component action (FR33D0M, HCG Server, HCG AI). Unavailable actions stay visible and tappable: the tap
+// explains why, so the screen shows the roadmap without pretending.
+@interface HCGComponentActionControl : HCGCommandRowControl
+@property (nonatomic, strong) HCGComponentStatus *component;
+@property (nonatomic, strong) HCGOrchestrationAction *action;
+@end
+
+@implementation HCGComponentActionControl
+@end
+
 @implementation HCGCommandModeViewController {
     HCGPanelContext *_context;
     double _appliedCardTint;      // the panel glass the card was last built with, so a settings change
@@ -120,6 +135,13 @@
     UILabel *_footnote;
     NSArray<HCGAction *> *_shortcuts;
     NSArray<HCGIntegrationStatus *> *_integrations;
+    HCGNexusEnvironment _environment;
+    UILabel *_healthLabel;
+    UILabel *_environmentLabel;
+    UIStackView *_freedomStack;
+    UIStackView *_linkStack;
+    UIStackView *_activityStack;
+    UIStackView *_capabilityStack;
     NSDateFormatter *_timeFormatter;
     NSDateFormatter *_dateFormatter;
     NSTimer *_clockTimer;
@@ -133,6 +155,12 @@
         _snapshot = _monitor.snapshot;
         _shortcuts = @[];
         _integrations = @[];
+        switch (context.mode) {
+            case HCGPanelModeOverlay: _environment = HCGNexusEnvironmentUnleashed; break;
+            case HCGPanelModeSettingsApp: _environment = HCGNexusEnvironmentSettings; break;
+            case HCGPanelModeStandaloneApp: _environment = HCGNexusEnvironmentApp; break;
+            case HCGPanelModePreview: _environment = HCGNexusEnvironmentPreview; break;
+        }
         _timeFormatter = [[NSDateFormatter alloc] init];
         _timeFormatter.dateStyle = NSDateFormatterNoStyle;
         _timeFormatter.timeStyle = NSDateFormatterShortStyle;
@@ -197,6 +225,23 @@
     content.spacing = 16;
     content.translatesAutoresizingMaskIntoConstraints = NO;
 
+    // Feedback right under the hero, where it is seen whichever card was tapped.
+    _toast = [self bodyLabel:@"" style:UIFontTextStyleFootnote color:[HCGTheme primaryText]];
+    _toast.textAlignment = NSTextAlignmentCenter;
+    _toast.backgroundColor = [HCGTheme cyanSoft];
+    _toast.layer.cornerRadius = 10;
+    _toast.clipsToBounds = YES;
+    _toast.hidden = YES;
+    [content addArrangedSubview:_toast];
+
+    [content addArrangedSubview:[self buildHealthSummary]];
+
+    UILabel *freedomHeader = [self sectionLabel:@"FR33D0M · COMMAND HUB"];
+    _freedomStack = [self verticalStack];
+    [content addArrangedSubview:freedomHeader];
+    [content setCustomSpacing:8 afterView:freedomHeader];
+    [content addArrangedSubview:_freedomStack];
+
     _deviceGrid = [self verticalStack];
     [content addArrangedSubview:[self sectionLabel:@"DEVICE"]];
     [content setCustomSpacing:8 afterView:content.arrangedSubviews.lastObject];
@@ -210,19 +255,31 @@
     [content addArrangedSubview:_shortcutGrid];
     [content addArrangedSubview:_shortcutsEmpty];
 
+    UILabel *linkHeader = [self sectionLabel:@"HCG SERVER · HCG AI"];
+    _linkStack = [self verticalStack];
+    [content addArrangedSubview:linkHeader];
+    [content setCustomSpacing:8 afterView:linkHeader];
+    [content addArrangedSubview:_linkStack];
+
     UILabel *integrationsHeader = [self sectionLabel:@"HCG INTEGRATIONS"];
     _integrationStack = [self verticalStack];
     [content addArrangedSubview:integrationsHeader];
     [content setCustomSpacing:8 afterView:integrationsHeader];
     [content addArrangedSubview:_integrationStack];
 
-    _toast = [self bodyLabel:@"" style:UIFontTextStyleFootnote color:[HCGTheme primaryText]];
-    _toast.textAlignment = NSTextAlignmentCenter;
-    _toast.backgroundColor = [HCGTheme cyanSoft];
-    _toast.layer.cornerRadius = 10;
-    _toast.clipsToBounds = YES;
-    _toast.hidden = YES;
-    [content addArrangedSubview:_toast];
+    UILabel *activityHeader = [self sectionLabel:@"RECENT ACTIVITY"];
+    _activityStack = [self verticalStack];
+    _activityStack.spacing = 6;
+    [content addArrangedSubview:activityHeader];
+    [content setCustomSpacing:8 afterView:activityHeader];
+    [content addArrangedSubview:_activityStack];
+
+    UILabel *capabilityHeader = [self sectionLabel:[NSString stringWithFormat:@"THIS ENVIRONMENT · %@", [HCGOrchestration nameForEnvironment:_environment].uppercaseString]];
+    _capabilityStack = [self verticalStack];
+    _capabilityStack.spacing = 6;
+    [content addArrangedSubview:capabilityHeader];
+    [content setCustomSpacing:8 afterView:capabilityHeader];
+    [content addArrangedSubview:_capabilityStack];
 
     _footnote = [self bodyLabel:[self footnoteText] style:UIFontTextStyleCaption2 color:[HCGTheme secondaryText]];
     [content addArrangedSubview:_footnote];
@@ -382,7 +439,13 @@
     } else if (_context.mode == HCGPanelModeStandaloneApp) {
         badge.text = @"  APP MODE  ";
         badge.backgroundColor = [HCGTheme cyan];
-        badge.accessibilityLabel = @"Standalone app mode.";
+        badge.accessibilityLabel = @"App Mode: the sandboxed app. Some capabilities need the jailbreak package.";
+        badge.hidden = NO;
+    } else if (_context.mode == HCGPanelModeOverlay) {
+        badge.text = @"  UNLEASHED  ";
+        badge.backgroundColor = [HCGTheme violet];
+        badge.textColor = [UIColor whiteColor];
+        badge.accessibilityLabel = @"Unleashed Mode: the jailbreak package, system-wide.";
         badge.hidden = NO;
     }
     [badge setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
@@ -401,7 +464,20 @@
     header.alignment = UIStackViewAlignmentCenter;
     header.spacing = 8;
     [_commandLabel setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
-    return header;
+
+    UILabel *kicker = [[UILabel alloc] init];
+    kicker.attributedText = [[NSAttributedString alloc] initWithString:@"HCG NEXUS · INTELLIGENT COMMAND ENVIRONMENT" attributes:@{
+        NSFontAttributeName : [HCGTheme fontForTextStyle:UIFontTextStyleCaption2 weight:UIFontWeightSemibold],
+        NSForegroundColorAttributeName : [HCGTheme violet],
+        NSKernAttributeName : @(1.4),
+    }];
+    kicker.numberOfLines = 0;
+    kicker.adjustsFontForContentSizeCategory = YES;
+    kicker.isAccessibilityElement = NO;
+    UIStackView *hero = [[UIStackView alloc] initWithArrangedSubviews:@[ kicker, header ]];
+    hero.axis = UILayoutConstraintAxisVertical;
+    hero.spacing = 2;
+    return hero;
 }
 
 - (UIView *)buildClock {
@@ -420,7 +496,7 @@
 }
 
 - (NSString *)footnoteText {
-    NSString *text = @"Device values come from iOS: battery and power state, the network path (not an internet or HCG service check) and available storage; \"Unavailable\" means iOS gave no value. Integration states reflect your HCG Nexus settings and whether the app is installed. Nexus holds no HCG session and shows no live service status.";
+    NSString *text = @"Device values come from iOS: battery and power state, the network path (not an internet or HCG service check) and available storage; \"Unavailable\" means iOS gave no value. Integration states reflect your HCG Nexus settings and whether the app is installed. Nexus holds no HCG session and shows no live service status. FR33D0M, HCG Server and HCG AI show a live state only from a fresh report; opening this screen contacts none of them.";
     if (_context.mode == HCGPanelModePreview) {
         text = [@"Preview harness: app launches and installation checks are simulated. " stringByAppendingString:text];
     }
@@ -630,6 +706,268 @@
         [view removeFromSuperview];
     }
     for (NSUInteger i = 0; i < _integrations.count; i++) [_integrationStack addArrangedSubview:[self integrationRowAtIndex:i]];
+
+    [self reloadOrchestration];
+}
+
+#pragma mark Orchestration (FR33D0M, HCG Server, HCG AI)
+
+- (void)clearStack:(UIStackView *)stack {
+    for (UIView *view in stack.arrangedSubviews) {
+        [stack removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
+}
+
+// Built from what this build already holds: no request is made when Command Mode opens.
+- (NSArray<HCGComponentStatus *> *)componentStatuses {
+    NSDate *now = [NSDate date];
+    NSDictionary *link = nil;
+    id<HCGAccountProviding> provider = _context.accountProvider;
+    if ([provider respondsToSelector:@selector(serverLinkReport)]) link = [provider serverLinkReport];
+    return @[
+        [HCGOrchestration freedomStatusWithReport:nil environment:_environment now:now],   // no FR33D0M adapter yet
+        [HCGOrchestration serverLinkStatusWithReport:link environment:_environment now:now],
+        [HCGOrchestration aiStatusWithConfiguration:nil lastExchange:nil environment:_environment now:now], // no gateway contract yet
+    ];
+}
+
+- (void)reloadOrchestration {
+    NSArray<HCGComponentStatus *> *components = [self componentStatuses];
+    NSMutableArray *displays = [NSMutableArray array];
+    for (HCGIntegrationStatus *status in _integrations) [displays addObject:[HCGCommandModeStatus displayForIntegrationStatus:status]];
+    NSDictionary *health = [HCGOrchestration healthSummaryWithDisplays:displays components:components];
+    _healthLabel.text = health[@"text"];
+    _healthLabel.accessibilityLabel = [@"Ecosystem: " stringByAppendingString:health[@"text"]];
+
+    [self clearStack:_freedomStack];
+    [_freedomStack addArrangedSubview:[self componentCardForStatus:components[0] symbol:@"cpu" accent:[HCGTheme violet]]];
+    [self clearStack:_linkStack];
+    [_linkStack addArrangedSubview:[self componentCardForStatus:components[1] symbol:@"server.rack" accent:[HCGTheme cyan]]];
+    [_linkStack addArrangedSubview:[self componentCardForStatus:components[2] symbol:@"sparkles" accent:[HCGTheme cyan]]];
+
+    [self clearStack:_activityStack];
+    NSArray *activity = [_context.model ecosystemActivity];
+    NSUInteger shown = MIN(activity.count, (NSUInteger)5);
+    for (NSUInteger i = 0; i < shown; i++) {
+        NSDictionary *entry = activity[i];
+        NSDate *time = [NSDate dateWithTimeIntervalSince1970:[entry[@"time"] doubleValue]];
+        NSString *line = [NSString stringWithFormat:@"%@  %@", [_timeFormatter stringFromDate:time], entry[@"text"] ?: @""];
+        [_activityStack addArrangedSubview:[self bodyLabel:line style:UIFontTextStyleFootnote color:[HCGTheme primaryText]]];
+    }
+    if (shown == 0) {
+        [_activityStack addArrangedSubview:[self bodyLabel:@"Nothing yet. Products and screens opened from HCG Nexus, and requests from HCG apps, are listed here."
+                                                     style:UIFontTextStyleFootnote color:[HCGTheme secondaryText]]];
+    }
+
+    [self clearStack:_capabilityStack];
+    for (HCGEnvironmentCapability *capability in [HCGOrchestration capabilitiesForEnvironment:_environment]) {
+        [_capabilityStack addArrangedSubview:[self capabilityRow:capability]];
+    }
+}
+
+- (UIView *)buildHealthSummary {
+    UIView *surface = [self surfaceViewWithCornerRadius:14];
+    surface.layer.borderColor = [[HCGTheme cyan] colorWithAlphaComponent:0.35].CGColor;
+    HCGStatusRingView *ring = [[HCGStatusRingView alloc] init];
+    ring.ringColor = [HCGTheme cyan];
+    ring.imageView.image = [HCGTheme symbolNamed:@"circle.grid.cross" pointSize:15];
+    UILabel *title = [[UILabel alloc] init];
+    title.attributedText = [[NSAttributedString alloc] initWithString:@"ECOSYSTEM" attributes:@{
+        NSFontAttributeName : [HCGTheme fontForTextStyle:UIFontTextStyleCaption2 weight:UIFontWeightSemibold],
+        NSForegroundColorAttributeName : [HCGTheme secondaryText],
+        NSKernAttributeName : @(1.0),
+    }];
+    title.isAccessibilityElement = NO;
+    _healthLabel = [self bodyLabel:@"" style:UIFontTextStyleSubheadline color:[HCGTheme primaryText]];
+    _healthLabel.font = [HCGTheme fontForTextStyle:UIFontTextStyleSubheadline weight:UIFontWeightSemibold];
+    NSString *where = _environment == HCGNexusEnvironmentUnleashed ? @"Unleashed Mode · system-wide in SpringBoard"
+                    : (_environment == HCGNexusEnvironmentApp ? @"App Mode · inside the iOS sandbox; see This environment below"
+                                                              : [HCGOrchestration nameForEnvironment:_environment]);
+    _environmentLabel = [self bodyLabel:where style:UIFontTextStyleCaption1 color:[HCGTheme secondaryText]];
+    UIStackView *texts = [[UIStackView alloc] initWithArrangedSubviews:@[ title, _healthLabel, _environmentLabel ]];
+    texts.axis = UILayoutConstraintAxisVertical;
+    texts.spacing = 2;
+    UIStackView *line = [[UIStackView alloc] initWithArrangedSubviews:@[ ring, texts ]];
+    line.alignment = UIStackViewAlignmentCenter;
+    line.spacing = 12;
+    line.translatesAutoresizingMaskIntoConstraints = NO;
+    [surface addSubview:line];
+    [NSLayoutConstraint activateConstraints:@[
+        [line.leadingAnchor constraintEqualToAnchor:surface.leadingAnchor constant:12],
+        [line.trailingAnchor constraintEqualToAnchor:surface.trailingAnchor constant:-12],
+        [line.topAnchor constraintEqualToAnchor:surface.topAnchor constant:12],
+        [line.bottomAnchor constraintEqualToAnchor:surface.bottomAnchor constant:-12],
+    ]];
+    return surface;
+}
+
+- (NSString *)pillSymbolForRole:(HCGStatusColorRole)role {
+    switch (role) {
+        case HCGStatusColorRolePositive: return @"checkmark.circle.fill";
+        case HCGStatusColorRoleCaution: return @"exclamationmark.circle";
+        case HCGStatusColorRoleCritical: return @"xmark.octagon";
+        case HCGStatusColorRoleMuted: return @"circle.dashed";
+        case HCGStatusColorRoleNeutral: return @"circle";
+    }
+    return @"circle";
+}
+
+// State pill: symbol + text, so the state never depends on colour alone.
+- (UIView *)pillWithText:(NSString *)text symbol:(NSString *)symbol color:(UIColor *)color {
+    UIImageView *icon = [[UIImageView alloc] initWithImage:[HCGTheme symbolNamed:symbol pointSize:11]];
+    icon.tintColor = color;
+    UILabel *label = [[UILabel alloc] init];
+    label.text = text;
+    label.font = [HCGTheme fontForTextStyle:UIFontTextStyleCaption1 weight:UIFontWeightSemibold];
+    label.adjustsFontForContentSizeCategory = YES;
+    label.textColor = color;
+    UIStackView *pill = [[UIStackView alloc] initWithArrangedSubviews:@[ icon, label ]];
+    pill.spacing = 4;
+    pill.alignment = UIStackViewAlignmentCenter;
+    pill.layoutMarginsRelativeArrangement = YES;
+    pill.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(4, 8, 4, 8);
+    UIView *background = [[UIView alloc] init];
+    background.backgroundColor = [color colorWithAlphaComponent:0.12];
+    background.layer.cornerRadius = 8;
+    background.translatesAutoresizingMaskIntoConstraints = NO;
+    [pill insertSubview:background atIndex:0];
+    [NSLayoutConstraint activateConstraints:@[
+        [background.leadingAnchor constraintEqualToAnchor:pill.leadingAnchor],
+        [background.trailingAnchor constraintEqualToAnchor:pill.trailingAnchor],
+        [background.topAnchor constraintEqualToAnchor:pill.topAnchor],
+        [background.bottomAnchor constraintEqualToAnchor:pill.bottomAnchor],
+    ]];
+    [pill setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [pill setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    return pill;
+}
+
+- (UIView *)componentCardForStatus:(HCGComponentStatus *)status symbol:(NSString *)symbol accent:(UIColor *)accent {
+    UIColor *roleColor = status.colorRole == HCGStatusColorRoleMuted ? [HCGTheme secondaryText] : [HCGTheme colorForStatusRole:status.colorRole];
+    UIView *card = [self surfaceViewWithCornerRadius:16];
+    card.layer.borderColor = [accent colorWithAlphaComponent:status.isLive ? 0.7 : 0.3].CGColor;
+
+    HCGStatusRingView *ring = [[HCGStatusRingView alloc] init];
+    ring.ringColor = status.isLive ? roleColor : accent;
+    ring.imageView.image = [HCGTheme symbolNamed:symbol pointSize:15];
+    UILabel *name = [[UILabel alloc] init];
+    name.text = status.name;
+    name.font = [HCGTheme fontForTextStyle:UIFontTextStyleHeadline weight:UIFontWeightSemibold];
+    name.adjustsFontForContentSizeCategory = YES;
+    name.textColor = [HCGTheme primaryText];
+    name.numberOfLines = 0;
+    UIView *pill = [self pillWithText:status.stateTitle symbol:[self pillSymbolForRole:status.colorRole] color:roleColor];
+    UIStackView *top = [[UIStackView alloc] initWithArrangedSubviews:@[ ring, name, pill ]];
+    top.alignment = UIStackViewAlignmentCenter;
+    top.spacing = 10;
+    if ([self columns] == 1) {
+        top.axis = UILayoutConstraintAxisVertical;
+        top.alignment = UIStackViewAlignmentLeading;
+    }
+    top.isAccessibilityElement = YES;
+    top.accessibilityLabel = [NSString stringWithFormat:@"%@, %@. %@", status.name, status.stateTitle, status.detail];
+
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[ top ]];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 8;
+    UILabel *detail = [self bodyLabel:status.detail style:UIFontTextStyleFootnote color:[HCGTheme secondaryText]];
+    detail.isAccessibilityElement = NO;
+    [stack addArrangedSubview:detail];
+    if (status.lastActivity.length) {
+        [stack addArrangedSubview:[self bodyLabel:status.lastActivity style:UIFontTextStyleFootnote color:[HCGTheme primaryText]]];
+    }
+    if (!status.evidenceBacked) {
+        UILabel *groundwork = [self bodyLabel:@"Groundwork: no live report yet. Actions show what is planned and why it is not available."
+                                        style:UIFontTextStyleCaption2 color:[accent colorWithAlphaComponent:0.9]];
+        [stack addArrangedSubview:groundwork];
+    }
+    UIStackView *grid = [self verticalStack];
+    grid.spacing = 8;
+    NSMutableArray *chips = [NSMutableArray array];
+    for (HCGOrchestrationAction *action in status.actions) [chips addObject:[self chipForAction:action component:status accent:accent]];
+    [self fillGrid:grid withViews:chips];
+    [stack addArrangedSubview:grid];
+
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    [card addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [stack.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:12],
+        [stack.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-12],
+        [stack.topAnchor constraintEqualToAnchor:card.topAnchor constant:12],
+        [stack.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-12],
+    ]];
+    return card;
+}
+
+- (UIView *)chipForAction:(HCGOrchestrationAction *)action component:(HCGComponentStatus *)component accent:(UIColor *)accent {
+    HCGComponentActionControl *chip = [[HCGComponentActionControl alloc] init];
+    chip.component = component;
+    chip.action = action;
+    chip.backgroundColor = action.available ? [accent colorWithAlphaComponent:0.14] : [[HCGTheme raisedSurface] colorWithAlphaComponent:0.5];
+    chip.layer.cornerRadius = 10;
+    chip.layer.cornerCurve = kCACornerCurveContinuous;
+    chip.layer.borderWidth = 1;
+    chip.layer.borderColor = (action.available ? [accent colorWithAlphaComponent:0.45] : [HCGTheme separator]).CGColor;
+    chip.isAccessibilityElement = YES;
+    chip.accessibilityTraits = UIAccessibilityTraitButton;
+    chip.accessibilityLabel = action.title;
+    chip.accessibilityValue = action.available ? nil : @"Not available yet";
+    chip.accessibilityHint = action.reason;
+    [chip addTarget:self action:@selector(componentActionTapped:) forControlEvents:UIControlEventTouchUpInside];
+
+    UIImageView *icon = [[UIImageView alloc] initWithImage:[HCGTheme symbolNamed:action.available ? action.symbolName : @"lock" pointSize:12]];
+    icon.tintColor = action.available ? accent : [HCGTheme secondaryText];
+    [icon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    UILabel *title = [[UILabel alloc] init];
+    title.text = action.title;
+    title.numberOfLines = 0;
+    title.font = [HCGTheme fontForTextStyle:UIFontTextStyleFootnote weight:UIFontWeightSemibold];
+    title.adjustsFontForContentSizeCategory = YES;
+    title.textColor = action.available ? [HCGTheme primaryText] : [HCGTheme secondaryText];
+    UIStackView *line = [[UIStackView alloc] initWithArrangedSubviews:@[ icon, title ]];
+    line.spacing = 6;
+    line.alignment = UIStackViewAlignmentCenter;
+    line.userInteractionEnabled = NO;
+    line.translatesAutoresizingMaskIntoConstraints = NO;
+    [chip addSubview:line];
+    [NSLayoutConstraint activateConstraints:@[
+        [line.leadingAnchor constraintEqualToAnchor:chip.leadingAnchor constant:10],
+        [line.trailingAnchor constraintLessThanOrEqualToAnchor:chip.trailingAnchor constant:-10],
+        [line.topAnchor constraintEqualToAnchor:chip.topAnchor constant:8],
+        [line.bottomAnchor constraintEqualToAnchor:chip.bottomAnchor constant:-8],
+        [chip.heightAnchor constraintGreaterThanOrEqualToConstant:44],
+    ]];
+    return chip;
+}
+
+- (UIView *)capabilityRow:(HCGEnvironmentCapability *)capability {
+    BOOL available = capability.available;
+    BOOL planned = [capability.state isEqualToString:@"planned"];
+    BOOL needsJailbreak = !available && !planned && [capability.detail rangeOfString:@"jailbreak"].location != NSNotFound;
+    NSString *word = available ? @"Available" : (planned ? @"Planned" : (needsJailbreak ? @"Requires jailbreak" : @"Unavailable"));
+    UIColor *color = available ? [HCGTheme success] : (planned ? [HCGTheme violet] : [HCGTheme secondaryText]);
+    UIImageView *icon = [[UIImageView alloc] initWithImage:[HCGTheme symbolNamed:available ? @"checkmark.circle" : (planned ? @"clock" : @"lock") pointSize:12]];
+    icon.tintColor = color;
+    [icon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    UILabel *title = [self bodyLabel:capability.title style:UIFontTextStyleFootnote color:[HCGTheme primaryText]];
+    UILabel *state = [[UILabel alloc] init];
+    state.text = word;
+    state.font = [HCGTheme fontForTextStyle:UIFontTextStyleCaption1 weight:UIFontWeightSemibold];
+    state.adjustsFontForContentSizeCategory = YES;
+    state.textColor = color;
+    [state setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [state setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *line = [[UIStackView alloc] initWithArrangedSubviews:@[ icon, title, state ]];
+    line.spacing = 8;
+    line.alignment = UIStackViewAlignmentFirstBaseline;
+    if ([self columns] == 1) {
+        line.axis = UILayoutConstraintAxisVertical;
+        line.alignment = UIStackViewAlignmentLeading;
+    }
+    line.isAccessibilityElement = YES;
+    line.accessibilityLabel = [NSString stringWithFormat:@"%@: %@. %@", capability.title, word, capability.detail];
+    return line;
 }
 
 - (void)reloadDeviceTiles {
@@ -868,6 +1206,38 @@
     HCGStatusDisplay *display = [HCGCommandModeStatus displayForIntegrationStatus:status];
     NSString *message = status.detail.length ? status.detail : display.detail;
     HCGPresentError(self, HCGMakeError(HCGErrorIntegrationNotConnected, [NSString stringWithFormat:@"%@: %@", display.title, display.value], message), nil);
+}
+
+- (void)componentActionTapped:(HCGComponentActionControl *)chip {
+    HCGOrchestrationAction *action = chip.action;
+    if (!action) return;
+    if (action.available && [action.identifier isEqualToString:@"open-website"]) {
+        // Navigation only: the website from the ecosystem registry, opened like any other link.
+        NSString *url = [[_context.model ecosystemRegistry] entryWithIdentifier:@"hcg-ai"].websiteURL;
+        if (url.length && _context.runner) {
+            HCGAction *open = [HCGAction actionWithKind:HCGActionKindURL title:@"HCG AI" target:url symbol:@"safari"];
+            open.identifier = @"orchestration.hcg-ai.website";
+            [self runAction:open];
+            return;
+        }
+    }
+    if ([action.identifier isEqualToString:@"capabilities"]) {
+        NSMutableArray *lines = [NSMutableArray array];
+        for (HCGEnvironmentCapability *capability in [HCGOrchestration capabilitiesForEnvironment:_environment]) {
+            [lines addObject:[NSString stringWithFormat:@"%@ %@", capability.available ? @"✓" : ([capability.state isEqualToString:@"planned"] ? @"◷" : @"✕"), capability.title]];
+        }
+        NSString *message = [NSString stringWithFormat:@"%@\n\nHCG Server never grants anything because of an advertisement, and Nexus never claims what it cannot do.",
+                                                       [lines componentsJoinedByString:@"\n"]];
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"What this build would advertise" message:message preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:alert animated:[self animatesTransitions] completion:nil];
+        return;
+    }
+    if (action.available && component_has_activity(chip.component)) {
+        [self showToast:chip.component.lastActivity];
+        return;
+    }
+    [self showToast:[NSString stringWithFormat:@"%@ · %@: %@", chip.component.name, action.title, action.reason]];
 }
 
 - (void)runAction:(HCGAction *)action {

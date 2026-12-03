@@ -26,6 +26,14 @@ built for publication.
 * `scripts/device/hcg-nexus-collect-evidence.sh`: a read-only collector of runtime evidence.
 * **Confidential:** the public catalogue report was withdrawn from this repository until remediation. Test fixtures
   hold only identity fields of products Nexus already lists, and no permission key names are proposed.
+* **Orchestration foundation (3 Dec 2026, docs/ORCHESTRATION.md).**
+  * Command Mode redesign: hero with environment badge, ecosystem health, FR33D0M / HCG Server / HCG AI cards,
+    recent activity, and the environment capability matrix.
+  * Core `HCGOrchestration` covers the evidence-only component states, the Device Link command gate (default deny,
+    owner approval, executes nothing) and the capability advertisement in HCG Server's format.
+  * Host tests pass. Theos rootless, the app target (iOS 14.5 / 16.5 SDKs) and the preview harness compile.
+  * **Not run on a device.** FR33D0M, the tweak's server link and HCG AI are groundwork, shown as Offline / Not
+    paired / Not connected.
 
 ## 0.7.0~beta1 — central registry and live ecosystem connections (recorded 2026-11-26)
 

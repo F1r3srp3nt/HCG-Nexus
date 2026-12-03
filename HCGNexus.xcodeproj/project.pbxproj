@@ -239,6 +239,10 @@
 			isa = PBXBuildFile;
 			fileRef = 9042FE5571141CAA0349E2F9;
 		};
+		ABD9888C191971A781B62A8F /* HCGOrchestration.m in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 4C4CAC5C5A278697C5A454F5;
+		};
 		ADB48BCB471BAFC9B8A1766B /* QuartzCore.framework in Frameworks */ = {
 			isa = PBXBuildFile;
 			fileRef = 0D4158BFF29972DC1A9B79C6;
@@ -377,6 +381,13 @@
 			lastKnownFileType = sourcecode.c.objc;
 			name = HCGAccount.m;
 			path = Sources/Core/HCGAccount.m;
+			sourceTree = SOURCE_ROOT;
+		};
+		00472F26DE942B1A17F993CA /* HCGOrchestration.h */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.h;
+			name = HCGOrchestration.h;
+			path = Sources/Core/HCGOrchestration.h;
 			sourceTree = SOURCE_ROOT;
 		};
 		0058C3A3F7F883AEF0B139C0 /* HCGProductDetailViewController.h */ = {
@@ -748,6 +759,13 @@
 			lastKnownFileType = sourcecode.c.h;
 			name = HCGLinkReportViewController.h;
 			path = Sources/Platform/App/DeviceLink/HCGLinkReportViewController.h;
+			sourceTree = SOURCE_ROOT;
+		};
+		4C4CAC5C5A278697C5A454F5 /* HCGOrchestration.m */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.c.objc;
+			name = HCGOrchestration.m;
+			path = Sources/Core/HCGOrchestration.m;
 			sourceTree = SOURCE_ROOT;
 		};
 		53327C653E6F3C12FD0ADA4B /* HCGHaloBorderLink.m */ = {
@@ -1704,6 +1722,8 @@
 				987BB1D3B1FB1A239D523FDD,
 				BAD3163F263CDA46616B36A6,
 				D424D2E2C059560735A4038A,
+				00472F26DE942B1A17F993CA,
+				4C4CAC5C5A278697C5A454F5,
 				C8100ECE80083FA872EF6617,
 				8AF6734E2433E7E67718413A,
 				F1BF1695CD967DF00C11FB92,
@@ -1937,6 +1957,7 @@
 				D267E31B775E4DAB97984534,
 				0817F77CEED62D43A2231F20,
 				8121790EF05B9C6DE3BD736C,
+				ABD9888C191971A781B62A8F,
 				94C35AC56B68442714774FDF,
 				195064D9F80D74D3692B6974,
 				9CCFF03681E69B36AC362AC2,

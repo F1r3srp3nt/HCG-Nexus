@@ -78,6 +78,30 @@
     return @"Unknown";
 }
 
+- (NSDictionary *)serverLinkReport {
+    HCGLinkSnapshot *snapshot = HCGExistingLinkService().snapshot;
+    if (!snapshot) return nil;
+    NSString *state = @"not-paired";
+    switch (snapshot.connectionState) {
+        case HCGLinkConnectionStateNotPaired: state = @"not-paired"; break;
+        case HCGLinkConnectionStateAwaitingApproval: state = @"awaiting-approval"; break;
+        case HCGLinkConnectionStateConnected: state = @"connected"; break;
+        case HCGLinkConnectionStatePaired: state = @"paired"; break;
+        case HCGLinkConnectionStatePaused: state = @"paired"; break;
+        case HCGLinkConnectionStateOffline: state = @"unreachable"; break;
+        case HCGLinkConnectionStateEnded: state = @"revoked"; break;
+        case HCGLinkConnectionStateRemoved: state = @"revoked"; break;
+        case HCGLinkConnectionStateAuthorityChanged: state = @"revoked"; break;
+    }
+    NSMutableDictionary *report = [NSMutableDictionary dictionary];
+    report[@"state"] = state;
+    // "Connected" needs a real server answer: the last successful sync round.
+    if (snapshot.lastSync) report[@"at"] = @([snapshot.lastSync timeIntervalSince1970]);
+    if (snapshot.serverName.length) report[@"serverName"] = snapshot.serverName;
+    report[@"localDevelopment"] = @(snapshot.localDevelopment);
+    return report;
+}
+
 - (BOOL)canSignIn {
     HCGAccountState state = [self accountState];
     return _configuration.isConfigured && (state == HCGAccountStateSignedOut || state == HCGAccountStateSessionEnded);

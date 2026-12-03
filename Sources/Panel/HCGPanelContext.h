@@ -27,6 +27,11 @@ FOUNDATION_EXPORT NSString *HCGPanelModeName(HCGPanelMode mode);
 - (BOOL)canSignIn;
 - (void)signInFromViewController:(UIViewController *)presenter;
 - (void)signOut;
+@optional
+// Command Mode's HCG Server card: the existing Device Link service's state as HCGOrchestration reads it
+// ({state, at, serverName, localDevelopment}); nil when no service exists yet. Never creates the service or
+// contacts the server.
+- (nullable NSDictionary *)serverLinkReport;
 @end
 
 // Everything a panel screen needs, passed down the navigation stack.
