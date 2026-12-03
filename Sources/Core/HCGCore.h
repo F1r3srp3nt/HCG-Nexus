@@ -42,6 +42,7 @@
 #import "HCGRegistry.h"
 #import "HCGCentralRegistry.h"
 #import "HCGUEM.h"
+#import "HCGOrchestration.h"
 #import "HCGCommandCenter.h"
 #import "HCGDeviceInventory.h"
 #import "HCGPublicFeeds.h"
