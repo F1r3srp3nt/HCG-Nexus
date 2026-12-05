@@ -43,6 +43,20 @@ Re-checked here on the downloaded `.deb`:
 
 **Rollback:** 0.6.0~beta1 (SHA-256 `587b2fbd…e713`) stays in Candidate. The held 0.7.0~beta1 is not used.
 
+**HCG Repo (5 Dec 2026): prepared, publication held by the owner.** In the HCG Repo session, the owner chose to
+prepare only, keeping the public repository unchanged during the Sileo qualification.
+
+* HCG-repo branch `claude/candidate-nexus-0.7.1` (not merged, no PR):
+  * `47b252f`: an import request pinned to run 47305992862, commit `f0797345`, SHA-256 `07a718c1…9735`. It also adds
+    0.7.1~beta1, and only that version, to `exception_versions`, plus the versions entry and the changelog.
+  * `1a1ac5c`: *Prepare packages* run 47460913441. *Validate repository* run 47460913435 passed with 0 new warnings.
+* Checked from this session:
+  * the pooled file on the branch hashes to `07a718c1…9735` and is 2,260,262 bytes;
+  * the lock change adds only this entry;
+  * the live Candidate `Packages` is byte-identical to before (no 0.7.1~beta1), and live Stable is unchanged.
+* **Not yet installable from Sileo.** It goes live only after the owner approves *Publish repository* in the HCG Repo
+  session.
+
 ## 0.7.1~dev1 — development on main, not a release (recorded 2026-11-27)
 
 The approved 0.7.0~beta1 artifact (`004e6a9e…e611`) is unchanged and its Candidate import stays held. Main carries
