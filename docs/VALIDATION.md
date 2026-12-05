@@ -6,6 +6,14 @@ substituted for one another. Only section 4 can show that the tweak works.
 Reproduce sections 1 and 3 with
 `THEOS=… HCG_ENV=rootless scripts/check.sh` (and again with `HCG_ENV=rootful`).
 
+## 0.7.1~beta1 — Command Mode orchestration foundation (recorded 2026-12-04)
+
+**Status: candidate build authorised by the owner for HCG Repo Candidate testing (4 Dec 2026). Not device-tested.**
+It is the 0.7.1~dev1 development source (Command Mode orchestration, docs/ORCHESTRATION.md), with only the version
+changed. The held 0.7.0~beta1 artifact is not used and stays unchanged; Stable is unchanged.
+
+Build record, checksum and publication: see below once CI and HCG Repo report.
+
 ## 0.7.1~dev1 — development on main, not a release (recorded 2026-11-27)
 
 The approved 0.7.0~beta1 artifact (`004e6a9e…e611`) is unchanged and its Candidate import stays held. Main carries
