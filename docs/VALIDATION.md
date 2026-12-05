@@ -12,7 +12,36 @@ Reproduce sections 1 and 3 with
 It is the 0.7.1~dev1 development source (Command Mode orchestration, docs/ORCHESTRATION.md), with only the version
 changed. The held 0.7.0~beta1 artifact is not used and stays unchanged; Stable is unchanged.
 
-Build record, checksum and publication: see below once CI and HCG Repo report.
+The owner approved, on 4 Dec 2026, "preparing and publishing the latest Nexus jailbreak build to HCG Repo Candidate",
+and then a free Candidate-only demo exception for **0.7.1~beta1 only**. HCG Nexus stays a paid product, and every
+other version stays protected.
+
+| | |
+|---|---|
+| File | `com.hakmicapitalgroup.hcgnexus_0.7.1~beta1_iphoneos-arm64.deb` (2,260,262 bytes) |
+| **SHA-256** | **`07a718c1a3aad60e5c9edbf5d85abed260ea9058830f2a83c3df2686eccd9735`** |
+| Built from | `f0797345cbf3…` on `claude/hcg-nexus-tweak-yb1ii2` (build ID `f0797345cb`, `rootless-release`); tree = main `9abf7f6` + the version change |
+| Workflow | *Build package* run **#41**, ID 47305992862, route `both`, layout `rootless`: all four jobs passed |
+| Artifact | `hcg-nexus-rootless-deb`, ID 15835425307, zip SHA-256 `ad0a4bfb…2f94` (matches GitHub), expires 2026-12-11 |
+| Preserved | *Preserve candidate artifact* run 47329623174: `preserved-hcg-nexus-rootless-deb-run47305992862` (ID 15838436961, until 2027-03-04), byte-identical, with `SHA256SUMS` and `PROVENANCE` |
+| Depends | `mobilesubstrate \| ellekit, preferenceloader, firmware (>= 15.0)`; no maintainer scripts |
+| Compatibility | Rootless (Dopamine and other `/var/jb` jailbreaks), iOS 15.0 or later, arm64 and arm64e (versioned ptrauth ABI). Intended for the owner's iPhone 11 Pro Max (iOS 17.4) and iPhone 13 Pro (iOS 16.5): **not tested on either** |
+| Submission | `docs/release/hcg-nexus-0.7.1-beta1-submission.json` |
+
+Re-checked here on the downloaded `.deb`:
+
+* `inspect-package.py --require-new-arm64e-abi`: 35/35 OK. Everything is under `/var/jb`, owned by root:wheel, and
+  the filter targets SpringBoard only.
+* The Settings switch *Enabled* ships with default **off**. The overlay stays hidden while the phone is locked or its
+  lock state is unknown (`HCGOverlayPolicy`, host-tested).
+* The recovery steps (kill switch, `dpkg -r`, ElleKit safe mode) are in `docs/INSTALL-AND-RECOVERY.md`.
+* **Confidentiality:** the payload's strings were checked against the private catalogue identifiers and UUIDs, the
+  private inspection notes, credential patterns and personal data. Nothing matched, apart from the ordinary word
+  "Layers".
+
+**Phone: not tested (pending).**
+
+**Rollback:** 0.6.0~beta1 (SHA-256 `587b2fbd…e713`) stays in Candidate. The held 0.7.0~beta1 is not used.
 
 ## 0.7.1~dev1 — development on main, not a release (recorded 2026-11-27)
 

@@ -1,0 +1,61 @@
+{
+  "format": "hcg.repo.artifact-submission",
+  "formatVersion": 1,
+  "package": {
+    "identifier": "com.hakmicapitalgroup.hcgnexus",
+    "version": "0.7.1~beta1",
+    "architecture": "iphoneos-arm64"
+  },
+  "artifact": {
+    "filename": "com.hakmicapitalgroup.hcgnexus_0.7.1~beta1_iphoneos-arm64.deb",
+    "sha256": "07a718c1a3aad60e5c9edbf5d85abed260ea9058830f2a83c3df2686eccd9735",
+    "size": 2260262
+  },
+  "compatibility": {
+    "minimumOS": "15.0",
+    "environment": "rootless"
+  },
+  "source": {
+    "repository": "F1r3srp3nt/HCG-Nexus",
+    "commit": "f0797345cbf315711fd6db503e36d0e6bc92cc67",
+    "dirty": false,
+    "branch": "claude/hcg-nexus-tweak-yb1ii2"
+  },
+  "build": {
+    "provider": "github-actions",
+    "toolchain": "Theos + Xcode (macos-latest), HCG-Nexus Build package run #41",
+    "builtAt": "2026-12-04T11:08:25Z",
+    "runId": 47305992862,
+    "artifactName": "hcg-nexus-rootless-deb",
+    "runRepository": "F1r3srp3nt/HCG-Nexus"
+  },
+  "dependencies": [
+    "mobilesubstrate",
+    "ellekit",
+    "preferenceloader",
+    "firmware"
+  ],
+  "maintainerScripts": {
+    "declared": []
+  },
+  "validation": {
+    "checks": [
+      {
+        "id": "core-host-tests",
+        "result": "passed",
+        "detail": "30,429 checks (rootless and rootful)"
+      },
+      {
+        "id": "inspect-package",
+        "result": "passed",
+        "detail": "35/35 with --require-new-arm64e-abi"
+      },
+      {
+        "id": "confidentiality-scan",
+        "result": "passed",
+        "detail": "payload strings checked against the private catalogue identifiers and private inspection notes: no match; no credentials"
+      }
+    ]
+  },
+  "channel": "candidate"
+}
